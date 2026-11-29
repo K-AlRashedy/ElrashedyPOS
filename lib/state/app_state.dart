@@ -374,7 +374,31 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  Future<void> refreshBootstrap() async {
+    final api = _api;
+    if (api == null) return;
+    try {
+      final raw = await api.bootstrapRaw();
+      final data = Bootstrap.fromJson(raw);
+      bootstrap = data;
+      user = data.user;
+      deliveryZones = data.deliveryZones;
+      await db.setSetting('bootstrap', jsonEncode(raw));
+      online = true;
+      notifyListeners();
+    } on ApiException catch (error) {
+      if (error.isAuth) tell(error.message, isError: true);
+    } on TimeoutException {
+      online = false;
+    } on SocketException {
+      online = false;
+    } on HttpException {
+      online = false;
+    }
+  }
+
   Future<void> refreshAll() async {
+    await refreshBootstrap();
     await loadMenu();
     await refreshDeliveryZones();
     await shift.refresh(silent: true);

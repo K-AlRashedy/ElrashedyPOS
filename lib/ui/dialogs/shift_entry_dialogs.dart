@@ -37,7 +37,7 @@ Future<void> showSupplierDialog(BuildContext context) {
       pickerLabel: 'المورد',
       notesLabel: 'بيان السداد',
       options: [for (final supplier in suppliers) PickerOption('${supplier.id}', supplier.name)],
-      emptyMessage: 'لا يوجد موردون مسجلون في النظام.',
+      emptyMessage: 'لا يوجد موردون متاحون للكاشير حالياً.',
       onSubmit: (id, amount, notes) => shift.addSupplierPayment(supplierId: id, amount: amount, notes: notes),
     ),
   );

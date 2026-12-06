@@ -212,7 +212,55 @@ class CartPanel extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (cart.payment == 'cash') ...[
+                if (cart.orderType == 'hospitality') ...[
+                  const SizedBox(height: 8),
+                  InkWell(
+                    onTap: () => showOrderDialog(context),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: PosColors.accent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: PosColors.accent.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.card_giftcard_outlined,
+                            size: 18,
+                            color: PosColors.accent,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              cart.hospitalityOwnerName.isEmpty
+                                  ? 'اختر صاحب العمل للضيافة...'
+                                  : 'ضيافة: ${cart.hospitalityOwnerName} (تُخصم خارج الوردية)',
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: PosColors.text,
+                              ),
+                            ),
+                          ),
+                          const Icon(
+                            Icons.edit_outlined,
+                            size: 16,
+                            color: PosColors.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                if (cart.orderType != 'hospitality' &&
+                    cart.payment == 'cash') ...[
                   const SizedBox(height: 10),
                   Row(
                     children: [
@@ -250,42 +298,69 @@ class CartPanel extends StatelessWidget {
                 const SizedBox(height: 12),
                 _CartQuantityPad(
                   cart: cart,
-                  cashLabel: cashLabel,
+                  cashLabel: cart.orderType == 'hospitality'
+                      ? 'تسجيل ضيافة'
+                      : cashLabel,
                   cashEnabled: cart.canSell,
-                  onCash: () => _checkout(context, cart, 'cash'),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 52,
-                  child: Row(
-                    children: [
-                      for (
-                        var index = 0;
-                        index < nonCashMethods.length;
-                        index++
-                      ) ...[
-                        Expanded(
-                          child: _PaymentButton(
-                            label: nonCashMethods[index].label,
-                            icon: switch (nonCashMethods[index].value) {
-                              'visa' => Icons.credit_card,
-                              'instapay' => Icons.account_balance_outlined,
-                              _ => Icons.phone_android_outlined,
-                            },
-                            enabled: cart.canSell,
-                            onTap: () => _checkout(
-                              context,
-                              cart,
-                              nonCashMethods[index].value,
-                            ),
-                          ),
-                        ),
-                        if (index < nonCashMethods.length - 1)
-                          const SizedBox(width: 7),
-                      ],
-                    ],
+                  onCash: () => _checkout(
+                    context,
+                    cart,
+                    cart.orderType == 'hospitality' ? 'hospitality' : 'cash',
                   ),
                 ),
+                const SizedBox(height: 10),
+                if (cart.orderType == 'hospitality')
+                  SizedBox(
+                    height: 52,
+                    child: FilledButton.icon(
+                      onPressed: cart.canSell
+                          ? () => _checkout(context, cart, 'hospitality')
+                          : null,
+                      icon: const Icon(Icons.card_giftcard_outlined, size: 20),
+                      label: Text(
+                        cart.hospitalityOwnerName.isEmpty
+                            ? 'تسجيل طلب ضيافة'
+                            : 'تسجيل ضيافة — ${cart.hospitalityOwnerName}',
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  )
+                else
+                  SizedBox(
+                    height: 52,
+                    child: Row(
+                      children: [
+                        for (
+                          var index = 0;
+                          index < nonCashMethods.length;
+                          index++
+                        ) ...[
+                          Expanded(
+                            child: _PaymentButton(
+                              label: nonCashMethods[index].label,
+                              icon: switch (nonCashMethods[index].value) {
+                                'visa' => Icons.credit_card,
+                                'instapay' => Icons.account_balance_outlined,
+                                _ => Icons.phone_android_outlined,
+                              },
+                              enabled: cart.canSell,
+                              onTap: () => _checkout(
+                                context,
+                                cart,
+                                nonCashMethods[index].value,
+                              ),
+                            ),
+                          ),
+                          if (index < nonCashMethods.length - 1)
+                            const SizedBox(width: 7),
+                        ],
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -306,6 +381,7 @@ class _OrderTypeSelector extends StatelessWidget {
       ('takeaway', 'تيك أواي', Icons.shopping_bag_outlined),
       ('dine_in', 'صالة', Icons.table_restaurant_outlined),
       ('delivery', 'دليفري', Icons.delivery_dining_outlined),
+      ('hospitality', 'ضيافة', Icons.card_giftcard_outlined),
     ];
     return Row(
       children: [
@@ -324,7 +400,7 @@ class _OrderTypeSelector extends StatelessWidget {
               },
             ),
           ),
-          if (index < types.length - 1) const SizedBox(width: 7),
+          if (index < types.length - 1) const SizedBox(width: 5),
         ],
       ],
     );
@@ -349,18 +425,26 @@ class _OrderTypeButton extends StatelessWidget {
       ? FilledButton.icon(
           onPressed: onTap,
           style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           ),
-          icon: Icon(icon, size: 16),
-          label: Text(label, overflow: TextOverflow.ellipsis),
+          icon: Icon(icon, size: 15),
+          label: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
         )
       : OutlinedButton.icon(
           onPressed: onTap,
           style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           ),
-          icon: Icon(icon, size: 16),
-          label: Text(label, overflow: TextOverflow.ellipsis),
+          icon: Icon(icon, size: 15),
+          label: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
         );
 }
 

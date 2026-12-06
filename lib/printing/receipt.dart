@@ -72,6 +72,7 @@ const Map<String, String> orderTypeLabels = {
   'dine_in': 'صالة',
   'takeaway': 'تيك أواي',
   'delivery': 'دليفري',
+  'hospitality': 'ضيافة',
 };
 
 const Map<String, String> paymentLabels = {
@@ -79,6 +80,7 @@ const Map<String, String> paymentLabels = {
   'visa': 'Visa',
   'instapay': 'InstaPay',
   'wallet': 'Vodafone Cash',
+  'hospitality': 'ضيافة',
 };
 
 String shortTicketId(String clientId) =>
@@ -136,7 +138,11 @@ List<ReceiptElement> buildCustomerReceipt(
       ReceiptElement.text(
         [
           orderTypeLabels[ticket.orderType] ?? ticket.orderType,
-          if (ticket.table.isNotEmpty) 'طاولة ${ticket.table}',
+          if (ticket.orderType == 'dine_in' && ticket.table.isNotEmpty)
+            'طاولة ${ticket.table}',
+          if (ticket.orderType == 'hospitality' &&
+              ticket.hospitalityOwnerName.isNotEmpty)
+            ticket.hospitalityOwnerName,
         ].join(' · '),
         bold: true,
       ),
@@ -218,10 +224,12 @@ List<ReceiptElement> buildCustomerReceipt(
   );
   elements.add(
     ReceiptElement.text(
-      'الدفع: ${paymentLabels[ticket.payment] ?? ticket.payment}',
+      ticket.orderType == 'hospitality'
+          ? 'الدفع: ضيافة — بدون تحصيل نقدي'
+          : 'الدفع: ${paymentLabels[ticket.payment] ?? ticket.payment}',
     ),
   );
-  if (ticket.payment == 'cash') {
+  if (ticket.payment == 'cash' && ticket.orderType != 'hospitality') {
     elements.add(
       ReceiptElement.text(
         'المدفوع: ${ticket.tendered} ج.م',
@@ -343,7 +351,16 @@ List<ReceiptElement> buildShiftSummaryReceipt(
       ReceiptElement.text(
         'سدادات الموردين: ${formatCents(summary.suppliersCents)} ج.م',
       ),
-    )
+    );
+  if (summary.hospitalityCount > 0) {
+    elements.add(
+      ReceiptElement.text(
+        'ضيافة (خارج الوردية): ${summary.hospitalityCount} طلب — ${formatCents(summary.hospitalityTotalCents)} ج.م',
+        size: ReceiptSize.small,
+      ),
+    );
+  }
+  elements
     ..add(const ReceiptElement.divider())
     ..add(ReceiptElement.text('المبيعات حسب القسم', bold: true));
   if (summary.categories.isEmpty) {
@@ -440,7 +457,11 @@ List<ReceiptElement> buildKitchenReceipt(Ticket ticket) {
     ReceiptElement.text(
       [
         orderTypeLabels[ticket.orderType] ?? ticket.orderType,
-        if (ticket.table.isNotEmpty) 'طاولة ${ticket.table}',
+        if (ticket.orderType == 'dine_in' && ticket.table.isNotEmpty)
+          'طاولة ${ticket.table}',
+        if (ticket.orderType == 'hospitality' &&
+            ticket.hospitalityOwnerName.isNotEmpty)
+          ticket.hospitalityOwnerName,
       ].join(' · '),
       size: ReceiptSize.large,
       bold: true,

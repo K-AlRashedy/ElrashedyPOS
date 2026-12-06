@@ -30,6 +30,8 @@ class CartState extends ChangeNotifier {
   String deliveryZoneName = '';
   String deliveryFee = '0.00';
   bool deliveryZoneActive = true;
+  int? hospitalityOwnerId;
+  String hospitalityOwnerName = '';
   String payment = 'cash';
   String tendered = '';
   String nextQuantity = '';
@@ -64,6 +66,7 @@ class CartState extends ChangeNotifier {
   bool get isEmpty => lines.isEmpty;
   bool get needsOrderDetails =>
       (orderType == 'dine_in' && table.trim().isEmpty) ||
+      (orderType == 'hospitality' && hospitalityOwnerId == null) ||
       (orderType == 'delivery' &&
           (customer.trim().isEmpty ||
               phone.trim().isEmpty ||
@@ -83,6 +86,9 @@ class CartState extends ChangeNotifier {
   String get orderSummary => switch (orderType) {
     'dine_in' => table.trim().isEmpty ? 'صالة' : 'صالة · طاولة $table',
     'delivery' => 'دليفري',
+    'hospitality' => hospitalityOwnerName.trim().isEmpty
+        ? 'ضيافة'
+        : 'ضيافة · $hospitalityOwnerName',
     _ => 'تيك أواي',
   };
 
@@ -234,6 +240,12 @@ class CartState extends ChangeNotifier {
     _changed();
   }
 
+  void setHospitalityOwner(HospitalityOwner? owner) {
+    hospitalityOwnerId = owner?.id;
+    hospitalityOwnerName = owner?.name ?? '';
+    _changed();
+  }
+
   void setDetail(String key, String value) {
     switch (key) {
       case 'type':
@@ -278,6 +290,8 @@ class CartState extends ChangeNotifier {
     deliveryZoneName = '';
     deliveryFee = '0.00';
     deliveryZoneActive = true;
+    hospitalityOwnerId = null;
+    hospitalityOwnerName = '';
     payment = 'cash';
     tendered = '';
     nextQuantity = '';
@@ -314,6 +328,8 @@ class CartState extends ChangeNotifier {
         'deliveryZoneName': deliveryZoneName,
         'deliveryFee': deliveryFee,
         'deliveryZoneActive': deliveryZoneActive,
+        'hospitalityOwnerId': hospitalityOwnerId,
+        'hospitalityOwnerName': hospitalityOwnerName,
         'payment': payment,
         'tendered': tendered,
       },
@@ -343,6 +359,8 @@ class CartState extends ChangeNotifier {
     deliveryZoneName = fields['deliveryZoneName'] as String? ?? '';
     deliveryFee = fields['deliveryFee']?.toString() ?? '0.00';
     deliveryZoneActive = fields['deliveryZoneActive'] != false;
+    hospitalityOwnerId = (fields['hospitalityOwnerId'] as num?)?.toInt();
+    hospitalityOwnerName = fields['hospitalityOwnerName'] as String? ?? '';
     payment = fields['payment'] as String? ?? 'cash';
     tendered = fields['tendered'] as String? ?? '';
     notifyListeners();
@@ -357,6 +375,9 @@ class CartState extends ChangeNotifier {
     }
     if (orderType == 'dine_in' && table.trim().isEmpty) {
       return 'أدخل رقم الطاولة.';
+    }
+    if (orderType == 'hospitality' && hospitalityOwnerId == null) {
+      return 'اختر صاحب العمل لطلب الضيافة.';
     }
     if (orderType == 'delivery' && customer.trim().isEmpty) {
       return 'أدخل اسم عميل التوصيل.';
@@ -376,7 +397,9 @@ class CartState extends ChangeNotifier {
     if (orderType == 'delivery' && !(deliveryZone?.isActive ?? false)) {
       return 'منطقة التوصيل المختارة غير نشطة. اختر منطقة أخرى أو راجع المدير.';
     }
-    if (payment == 'cash' && tendered.trim().isNotEmpty) {
+    if (orderType != 'hospitality' &&
+        payment == 'cash' &&
+        tendered.trim().isNotEmpty) {
       final value = tenderedValue;
       if (value == null || !value.isFinite) {
         return 'أدخل مبلغاً مدفوعاً صحيحاً.';
@@ -392,13 +415,14 @@ class CartState extends ChangeNotifier {
     final user = _app.user!;
     final branch = _app.branch!;
     final value = tenderedValue;
+    final isHospitality = orderType == 'hospitality';
     return Ticket(
       clientId: draftId,
       userId: user.id,
       branchId: branch.id,
       branchName: branch.name,
       orderType: orderType,
-      payment: payment,
+      payment: isHospitality ? 'hospitality' : payment,
       placedAt: DateTime.now(),
       lines: lines.map((line) => line.copy()).toList(),
       table: orderType == 'dine_in' ? table.trim() : '',
@@ -413,7 +437,11 @@ class CartState extends ChangeNotifier {
       deliveryFee: orderType == 'delivery'
           ? formatCents(deliveryFeeCents)
           : '0.00',
-      tendered: value == null ? null : formatCents((value * 100).round()),
+      hospitalityOwnerId: isHospitality ? hospitalityOwnerId : null,
+      hospitalityOwnerName: isHospitality ? hospitalityOwnerName : '',
+      tendered: isHospitality
+          ? '0.00'
+          : (value == null ? null : formatCents((value * 100).round())),
     );
   }
 

@@ -125,6 +125,7 @@ class _HistoryListState extends State<_HistoryList> {
                         Expanded(
                           child: Text(
                             '${ticket.branchName} · ${orderTypeLabels[ticket.orderType] ?? ticket.orderType}'
+                            '${ticket.orderType == 'hospitality' && ticket.hospitalityOwnerName.isNotEmpty ? ' · ${ticket.hospitalityOwnerName}' : ''}'
                             '${ticket.table.isEmpty ? '' : ' · طاولة ${ticket.table}'}',
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,

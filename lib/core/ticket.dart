@@ -60,6 +60,8 @@ class Ticket {
     this.deliveryZoneId,
     this.deliveryZoneName = '',
     this.deliveryFee = '0.00',
+    this.hospitalityOwnerId,
+    this.hospitalityOwnerName = '',
     String? tendered,
     this.synced = false,
     this.serverId,
@@ -67,10 +69,12 @@ class Ticket {
     this.attempts = 0,
   }) : tendered =
            tendered ??
-           formatCents(
-             lines.fold(0, (sum, line) => sum + line.subtotalCents) +
-                 (orderType == 'delivery' ? toCents(deliveryFee) : 0),
-           );
+           (orderType == 'hospitality'
+               ? '0.00'
+               : formatCents(
+                   lines.fold(0, (sum, line) => sum + line.subtotalCents) +
+                       (orderType == 'delivery' ? toCents(deliveryFee) : 0),
+                 ));
 
   final String clientId;
   final int userId;
@@ -88,6 +92,8 @@ class Ticket {
   final int? deliveryZoneId;
   final String deliveryZoneName;
   final String deliveryFee;
+  final int? hospitalityOwnerId;
+  final String hospitalityOwnerName;
   final String tendered;
   bool synced;
   int? serverId;
@@ -121,6 +127,7 @@ class Ticket {
     'notes': notes,
     'delivery_zone': deliveryZoneId,
     'delivery_fee': deliveryZoneId == null ? '0.00' : deliveryFee,
+    if (hospitalityOwnerId != null) 'hospitality_owner': hospitalityOwnerId,
     'lines': lines
         .map(
           (line) => {
@@ -140,6 +147,8 @@ class Ticket {
     'user': userId,
     'branchName': branchName,
     'deliveryZoneName': deliveryZoneName,
+    if (hospitalityOwnerName.isNotEmpty)
+      'hospitalityOwnerName': hospitalityOwnerName,
     'synced': synced,
     'serverId': serverId,
     'error': error,
@@ -167,6 +176,10 @@ class Ticket {
         : (json['delivery_zone'] as num).toInt(),
     deliveryZoneName: json['deliveryZoneName'] as String? ?? '',
     deliveryFee: json['delivery_fee']?.toString() ?? '0.00',
+    hospitalityOwnerId: json['hospitality_owner'] == null
+        ? null
+        : (json['hospitality_owner'] as num).toInt(),
+    hospitalityOwnerName: json['hospitalityOwnerName'] as String? ?? '',
     tendered: json['tendered']?.toString(),
     synced: json['synced'] == true,
     serverId: json['serverId'] == null

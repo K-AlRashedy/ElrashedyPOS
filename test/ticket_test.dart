@@ -161,4 +161,28 @@ void main() {
     expect(restored.synced, isFalse);
     expect(restored.error, 'سعر الصنف تغير. راجع المدير.');
   });
+
+  test('hospitality ticket defaults tendered to zero and preserves owner', () {
+    final ticket = Ticket(
+      clientId: '3f2b8c1e-0000-4000-8000-000000000009',
+      userId: 7,
+      branchId: 3,
+      branchName: 'فرع',
+      orderType: 'hospitality',
+      payment: 'hospitality',
+      placedAt: DateTime.utc(2026, 3, 10, 14, 30),
+      hospitalityOwnerId: 99,
+      hospitalityOwnerName: 'الأستاذ راشد',
+      lines: [TicketLine(productId: 1, name: 'قهوة', price: '25.00', qty: '2')],
+    );
+    expect(ticket.total, '50.00');
+    expect(ticket.tendered, '0.00');
+    expect(ticket.toSyncPayload()['hospitality_owner'], 99);
+    final restored = Ticket.fromStorageJson(
+      jsonDecode(jsonEncode(ticket.toStorageJson())) as Map<String, dynamic>,
+    );
+    expect(restored.hospitalityOwnerId, 99);
+    expect(restored.hospitalityOwnerName, 'الأستاذ راشد');
+    expect(restored.tendered, '0.00');
+  });
 }

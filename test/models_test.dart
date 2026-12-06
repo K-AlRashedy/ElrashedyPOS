@@ -33,6 +33,9 @@ void main() {
       'employees': [
         {'id': 12, 'name': 'أحمد', 'branch_id': 3},
       ],
+      'hospitality_owners': [
+        {'id': 99, 'name': 'الأستاذ راشد الشريك'},
+      ],
       'suppliers': [
         {'id': 5, 'name': 'مورد الخضار'},
       ],
@@ -56,6 +59,8 @@ void main() {
     expect(data.products.single.categoryIds, ['section-2']);
     expect(data.products.single.isMenuSection, isTrue);
     expect(data.subAccounts.single.parentId, 1);
+    expect(data.hospitalityOwners.single.id, 99);
+    expect(data.hospitalityOwners.single.name, 'الأستاذ راشد الشريك');
     expect(data.shifts.map((shift) => shift.value), ['day', 'night', 'container']);
     expect(data.operationalDate, '2026-03-10');
   });

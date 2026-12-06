@@ -238,6 +238,27 @@ class _LogoutFormState extends State<_LogoutForm> {
               ],
             ),
           ),
+          if ((summary?.hospitalityCount ?? 0) > 0) ...[
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: PosColors.accent.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: PosColors.accent.withValues(alpha: 0.25),
+                ),
+              ),
+              child: Text(
+                'ضيافة (خارج إجمالي الوردية): ${summary!.hospitalityCount} طلب — ${formatCents(summary.hospitalityTotalCents)} ج.م',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: PosColors.text,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           if (app.pendingCount > 0)
             Container(

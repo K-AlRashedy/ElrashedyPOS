@@ -179,4 +179,28 @@ void main() {
     expect(text, contains('192.168.1.50:9100'));
     expect(text, contains('١٢٣ 123'));
   });
+
+  test('hospitality receipt prints owner name and no cash collection', () {
+    final hospTicket = Ticket(
+      clientId: '3f2b8c1e-9a4b-4c5d-8e9f-000000000009',
+      userId: 7,
+      branchId: 3,
+      branchName: 'الفرع الرئيسي',
+      orderType: 'hospitality',
+      payment: 'hospitality',
+      placedAt: DateTime(2026, 3, 10, 14, 30),
+      hospitalityOwnerId: 99,
+      hospitalityOwnerName: 'الحاج راشد',
+      lines: [TicketLine(productId: 1, name: 'قهوة', price: '25.00', qty: '2')],
+    );
+    final customerText = joined(
+      buildCustomerReceipt(hospTicket, header: 'الرشيدي', footer: ''),
+    );
+    expect(customerText, contains('ضيافة · الحاج راشد'));
+    expect(customerText, contains('الدفع: ضيافة — بدون تحصيل نقدي'));
+    expect(customerText, isNot(contains('المدفوع:')));
+
+    final kitchenText = joined(buildKitchenReceipt(hospTicket));
+    expect(kitchenText, contains('ضيافة · الحاج راشد'));
+  });
 }

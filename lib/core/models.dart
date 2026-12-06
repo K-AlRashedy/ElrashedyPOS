@@ -154,6 +154,18 @@ class PosProduct {
   bool get isMenuSection => categoryIds.any((id) => id.startsWith('section-'));
 }
 
+class HospitalityOwner {
+  const HospitalityOwner({required this.id, required this.name});
+  final int id;
+  final String name;
+
+  factory HospitalityOwner.fromJson(Map<String, dynamic> json) =>
+      HospitalityOwner(
+        id: (json['id'] as num).toInt(),
+        name: json['name'] as String,
+      );
+}
+
 class PosEmployee {
   const PosEmployee({
     required this.id,
@@ -250,6 +262,7 @@ class Bootstrap {
     required this.mainAccounts,
     required this.subAccounts,
     required this.employees,
+    this.hospitalityOwners = const [],
     required this.suppliers,
     required this.deliveryZones,
     required this.shifts,
@@ -264,6 +277,7 @@ class Bootstrap {
   final List<ExpenseAccount> mainAccounts;
   final List<ExpenseAccount> subAccounts;
   final List<PosEmployee> employees;
+  final List<HospitalityOwner> hospitalityOwners;
   final List<PosSupplier> suppliers;
   final List<DeliveryZone> deliveryZones;
   final List<NamedOption> shifts;
@@ -288,6 +302,7 @@ class Bootstrap {
           .map((item) => ExpenseAccount.fromJson(item as Map<String, dynamic>))
           .toList(),
       employees: list('employees', PosEmployee.fromJson),
+      hospitalityOwners: list('hospitality_owners', HospitalityOwner.fromJson),
       suppliers: list('suppliers', PosSupplier.fromJson),
       deliveryZones: list('delivery_zones', DeliveryZone.fromJson),
       shifts: list('shifts', NamedOption.fromJson),

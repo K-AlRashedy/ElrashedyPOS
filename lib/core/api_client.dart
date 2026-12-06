@@ -125,6 +125,8 @@ class ShiftSummary {
     this.netCash,
     this.deliveryFees = '0',
     this.orderCount = 0,
+    this.hospitalityCount = 0,
+    this.hospitalityTotal = '0',
     this.categories = const [],
     this.payments = const [],
     this.generatedAt,
@@ -150,6 +152,8 @@ class ShiftSummary {
   final String? netCash;
   final String deliveryFees;
   final int orderCount;
+  final int hospitalityCount;
+  final String hospitalityTotal;
   final List<ShiftCategorySummary> categories;
   final List<ShiftPaymentSummary> payments;
   final DateTime? generatedAt;
@@ -161,6 +165,7 @@ class ShiftSummary {
   int get suppliersCents => toCents(suppliers);
   int get realAmountCents => toCents(realAmount);
   int get deliveryFeesCents => toCents(deliveryFees);
+  int get hospitalityTotalCents => toCents(hospitalityTotal);
   int get cashSalesCents => cashSales != null
       ? toCents(cashSales!)
       : payments
@@ -199,6 +204,8 @@ class ShiftSummary {
     netCash: json['net_cash']?.toString(),
     deliveryFees: json['delivery_fees']?.toString() ?? '0',
     orderCount: (json['order_count'] as num?)?.toInt() ?? 0,
+    hospitalityCount: (json['hospitality_count'] as num?)?.toInt() ?? 0,
+    hospitalityTotal: json['hospitality_total']?.toString() ?? '0',
     categories: (json['categories'] as List<dynamic>? ?? [])
         .map(
           (item) => ShiftCategorySummary.fromJson(item as Map<String, dynamic>),

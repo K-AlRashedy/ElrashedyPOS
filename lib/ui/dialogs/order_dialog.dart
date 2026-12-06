@@ -229,6 +229,12 @@ class _OrderFormState extends State<_OrderForm> {
     final app = context.watch<AppState>();
     final cart = context.watch<CartState>();
     final types = app.bootstrap?.orderTypes ?? const [];
+    final segmentTypes = [
+      for (final type in types) type,
+      if (!types.any((type) => type.value == 'hospitality'))
+        const NamedOption(value: 'hospitality', label: 'ضيافة'),
+    ];
+    final hospitalityOwners = app.bootstrap?.hospitalityOwners ?? const [];
     final zones = [...app.deliveryZones];
     final selectedZone = cart.deliveryZone;
     if (selectedZone != null &&
@@ -245,13 +251,14 @@ class _OrderFormState extends State<_OrderForm> {
           const FieldLabel('نوع الطلب'),
           SegmentedButton<String>(
             segments: [
-              for (final type in types)
+              for (final type in segmentTypes)
                 ButtonSegment(
                   value: type.value,
                   label: Text(type.label),
                   icon: Icon(switch (type.value) {
                     'dine_in' => Icons.table_restaurant_outlined,
                     'delivery' => Icons.delivery_dining_outlined,
+                    'hospitality' => Icons.card_giftcard_outlined,
                     _ => Icons.shopping_bag_outlined,
                   }),
                 ),
@@ -271,6 +278,68 @@ class _OrderFormState extends State<_OrderForm> {
             },
           ),
           const SizedBox(height: 16),
+          if (cart.orderType == 'hospitality') ...[
+            const FieldLabel('صاحب العمل (ضيافة) *'),
+            if (hospitalityOwners.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: PosColors.danger.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: PosColors.danger.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: const Text(
+                  'لا يوجد أصحاب عمل مضافون (is_owner). يرجى إضافة صاحب عمل من إدارة الموظفين أولاً.',
+                  style: TextStyle(fontSize: 12, color: PosColors.danger),
+                ),
+              )
+            else
+              Container(
+                constraints: const BoxConstraints(maxHeight: 260),
+                decoration: BoxDecoration(
+                  color: PosColors.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: PosColors.border),
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: hospitalityOwners.length,
+                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  itemBuilder: (context, index) {
+                    final owner = hospitalityOwners[index];
+                    final selected = cart.hospitalityOwnerId == owner.id;
+                    return ListTile(
+                      dense: true,
+                      selected: selected,
+                      selectedTileColor: PosColors.brand.withValues(alpha: 0.1),
+                      leading: Icon(
+                        selected
+                            ? Icons.check_circle
+                            : Icons.person_outline,
+                        color: selected ? PosColors.brand : PosColors.muted,
+                      ),
+                      title: Text(
+                        owner.name,
+                        style: TextStyle(
+                          fontWeight: selected
+                              ? FontWeight.w900
+                              : FontWeight.w600,
+                        ),
+                      ),
+                      onTap: () {
+                        cart.setHospitalityOwner(owner);
+                        if (widget.requireCompletion) {
+                          Navigator.of(context).pop(true);
+                        }
+                      },
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
           if (cart.orderType == 'dine_in') ...[
             const FieldLabel('رقم الطاولة'),
             TextFormField(
@@ -515,6 +584,8 @@ class _OrderFormState extends State<_OrderForm> {
                   child: Text(
                     cart.orderType == 'dine_in'
                         ? 'رقم الطاولة مطلوب لإتمام البيع في الصالة.'
+                        : cart.orderType == 'hospitality'
+                        ? 'تُسجّل الضيافة على حساب صاحب العمل المختار وتُستبعد من مبيعات الوردية.'
                         : cart.orderType == 'delivery'
                         ? 'أدخل الهاتف لجلب بيانات العميل، ثم اختر منطقة التوصيل. يتم حفظ البيانات والرسوم تلقائياً.'
                         : 'تيك أواي لا يحتاج بيانات إضافية.',
@@ -531,10 +602,18 @@ class _OrderFormState extends State<_OrderForm> {
           const SizedBox(height: 14),
           FilledButton(
             onPressed: () {
-              if (!widget.requireCompletion ||
-                  _formKey.currentState!.validate()) {
-                Navigator.of(context).pop(true);
+              if (widget.requireCompletion) {
+                if (cart.orderType == 'hospitality' &&
+                    cart.hospitalityOwnerId == null) {
+                  context.read<AppState>().tell(
+                    'اختر صاحب العمل لطلب الضيافة.',
+                    isError: true,
+                  );
+                  return;
+                }
+                if (!_formKey.currentState!.validate()) return;
               }
+              Navigator.of(context).pop(true);
             },
             child: Text(widget.requireCompletion ? 'حفظ ومتابعة الدفع' : 'تم'),
           ),
